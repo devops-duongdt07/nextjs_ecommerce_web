@@ -1,0 +1,1 @@
+# nextjs_ecommerce_web
