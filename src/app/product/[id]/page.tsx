@@ -5,7 +5,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { Star, Heart, ShoppingBag, Plus, Minus, ArrowLeft, Check, Sparkles } from "lucide-react";
-import { PRODUCTS, Product, CATEGORIES } from "@/data/products";
+import { Product, CATEGORIES } from "@/data/products";
 import { useCart } from "@/context/CartContext";
 
 export default function ProductDetailPage() {
@@ -14,28 +14,69 @@ export default function ProductDetailPage() {
   const { addToCart, toggleWishlist, isInWishlist } = useCart();
 
   const id = params?.id as string;
-  const product = PRODUCTS.find((p) => p.id === id);
 
   // States
+  const [product, setProduct] = useState<Product | null>(null);
+  const [relatedProducts, setRelatedProducts] = useState<Product[]>([]);
+  const [loading, setLoading] = useState(true);
+
   const [activeImageIndex, setActiveImageIndex] = useState(0);
   const [selectedSize, setSelectedSize] = useState("");
   const [selectedColor, setSelectedColor] = useState("");
   const [quantity, setQuantity] = useState(1);
   const [notification, setNotification] = useState<string | null>(null);
 
+  // Fetch product detail and related products
+  useEffect(() => {
+    if (!id) return;
+    
+    const fetchProductDetails = async () => {
+      try {
+        setLoading(true);
+        const res = await fetch(`/api/products/${id}`);
+        if (res.ok) {
+          const data = await res.json();
+          setProduct(data.product);
+          setRelatedProducts(data.relatedProducts);
+        } else {
+          setProduct(null);
+        }
+      } catch (error) {
+        console.error("Error fetching product details:", error);
+        setProduct(null);
+      } finally {
+        setLoading(false);
+      }
+    };
+    
+    fetchProductDetails();
+  }, [id]);
+
   // Set default color and size when product changes
   useEffect(() => {
     if (product) {
       if (product.colors && product.colors.length > 0) {
         setSelectedColor(product.colors[0].name);
+      } else {
+        setSelectedColor("");
       }
       if (product.sizes && product.sizes.length > 0) {
         setSelectedSize(product.sizes[0]);
+      } else {
+        setSelectedSize("");
       }
       setActiveImageIndex(0);
       setQuantity(1);
     }
   }, [product]);
+
+  if (loading) {
+    return (
+      <div className="flex-grow flex items-center justify-center p-12">
+        <div className="h-10 w-10 animate-spin rounded-full border-4 border-zinc-200 border-t-indigo-600"></div>
+      </div>
+    );
+  }
 
   if (!product) {
     return (
@@ -53,11 +94,6 @@ export default function ProductDetailPage() {
       </div>
     );
   }
-
-  // Get related products
-  const relatedProducts = PRODUCTS.filter(
-    (p) => p.category === product.category && p.id !== product.id
-  ).slice(0, 4);
 
   const handleDecreaseQuantity = () => {
     if (quantity > 1) setQuantity((prev) => prev - 1);

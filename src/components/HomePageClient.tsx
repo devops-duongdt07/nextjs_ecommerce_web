@@ -5,7 +5,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useSearchParams, useRouter } from "next/navigation";
 import { Star, Heart, ShoppingCart, SlidersHorizontal, ArrowUpDown, RefreshCw, Eye } from "lucide-react";
-import { PRODUCTS, CATEGORIES, Product } from "@/data/products";
+import { Product, CATEGORIES as STATIC_CATEGORIES } from "@/data/products";
 import { useCart } from "@/context/CartContext";
 
 export default function HomePageClient() {
@@ -25,9 +25,50 @@ export default function HomePageClient() {
   const [notification, setNotification] = useState<string | null>(null);
   const [mounted, setMounted] = useState(false);
 
+  const [products, setProducts] = useState<Product[]>([]);
+  const [categories, setCategories] = useState(STATIC_CATEGORIES);
+  const [loading, setLoading] = useState(true);
+
   useEffect(() => {
     setMounted(true);
   }, []);
+
+  useEffect(() => {
+    const fetchCatalog = async () => {
+      try {
+        setLoading(true);
+        const urlParams = new URLSearchParams();
+        if (selectedCategory && selectedCategory !== "all") {
+          urlParams.set("category", selectedCategory);
+        }
+        if (searchQuery) {
+          urlParams.set("search", searchQuery);
+        }
+        
+        const [productsRes, categoriesRes] = await Promise.all([
+          fetch(`/api/products?${urlParams.toString()}`),
+          fetch("/api/categories")
+        ]);
+        
+        if (productsRes.ok) {
+          const productsData = await productsRes.json();
+          setProducts(productsData);
+        }
+        if (categoriesRes.ok) {
+          const categoriesData = await categoriesRes.json();
+          setCategories(categoriesData);
+        }
+      } catch (error) {
+        console.error("Error fetching data from API:", error);
+      } finally {
+        setLoading(false);
+      }
+    };
+    
+    if (mounted) {
+      fetchCatalog();
+    }
+  }, [selectedCategory, searchQuery, mounted]);
 
   // Sync state with URL params
   useEffect(() => {
@@ -79,13 +120,9 @@ export default function HomePageClient() {
   };
 
   // Filter & Sort products logic
-  const filteredProducts = PRODUCTS.filter((product) => {
-    const matchesCategory = selectedCategory === "all" || product.category === selectedCategory;
-    const matchesSearch =
-      product.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      product.description.toLowerCase().includes(searchQuery.toLowerCase());
+  const filteredProducts = products.filter((product) => {
     const matchesPrice = product.price <= maxPrice;
-    return matchesCategory && matchesSearch && matchesPrice;
+    return matchesPrice;
   }).sort((a, b) => {
     if (sortBy === "price-asc") return a.price - b.price;
     if (sortBy === "price-desc") return b.price - a.price;
@@ -94,7 +131,7 @@ export default function HomePageClient() {
   });
 
   // Featured products
-  const featuredProducts = PRODUCTS.filter((p) => p.featured).slice(0, 4);
+  const featuredProducts = products.filter((p) => p.featured).slice(0, 4);
 
   const formatPrice = (price: number) => {
     return new Intl.NumberFormat("vi-VN", { style: "currency", currency: "VND" }).format(price);
@@ -208,7 +245,7 @@ export default function HomePageClient() {
                 <div>
                   <div className="flex items-center gap-1.5 text-xs text-zinc-400 mb-1">
                     <span className="uppercase font-semibold tracking-wider">
-                      {CATEGORIES.find(c => c.id === product.category)?.name}
+                      {categories.find(c => c.id === product.category)?.name}
                     </span>
                     <span>•</span>
                     <div className="flex items-center text-amber-500">
@@ -265,7 +302,7 @@ export default function HomePageClient() {
           <div className="flex flex-col sm:flex-row gap-4 items-center justify-between border-b border-zinc-200 pb-4 dark:border-zinc-800">
             {/* Category Pills */}
             <div className="flex flex-wrap gap-2 w-full sm:w-auto">
-              {CATEGORIES.map((cat) => (
+              {categories.map((cat) => (
                 <button
                   key={cat.id}
                   onClick={() => handleCategorySelect(cat.id)}
@@ -345,7 +382,11 @@ export default function HomePageClient() {
           )}
 
           {/* Product Grid Catalog */}
-          {filteredProducts.length > 0 ? (
+          {loading && products.length === 0 ? (
+            <div className="flex justify-center items-center py-16 w-full col-span-full">
+              <div className="h-8 w-8 animate-spin rounded-full border-4 border-zinc-200 border-t-indigo-600"></div>
+            </div>
+          ) : filteredProducts.length > 0 ? (
             <div className="grid grid-cols-1 gap-x-6 gap-y-10 sm:grid-cols-2 lg:grid-cols-4">
               {filteredProducts.map((product) => (
                 <div key={product.id} className="group relative flex flex-col rounded-xl border border-zinc-200/60 bg-white p-3 shadow-xs hover:shadow-md transition-all duration-300 dark:border-zinc-800 dark:bg-zinc-900">
@@ -382,7 +423,7 @@ export default function HomePageClient() {
                     <div>
                       <div className="flex items-center gap-1.5 text-xs text-zinc-400 mb-1">
                         <span className="uppercase font-semibold tracking-wider">
-                          {CATEGORIES.find(c => c.id === product.category)?.name}
+                          {categories.find(c => c.id === product.category)?.name}
                         </span>
                         <span>•</span>
                         <div className="flex items-center text-amber-500">

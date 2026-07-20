@@ -52,18 +52,49 @@ export default function CheckoutPage() {
     );
   }
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsSubmitting(true);
 
-    // Simulate payment api call
-    setTimeout(() => {
+    try {
+      const response = await fetch("/api/orders", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          customerName: formData.fullName,
+          customerEmail: formData.email,
+          customerPhone: formData.phone,
+          customerAddress: `${formData.address}, ${formData.city}`,
+          paymentMethod: formData.paymentMethod,
+          totalAmount: totalAmount,
+          items: cart.map((item) => ({
+            productId: item.product.id,
+            productName: item.product.name,
+            productPrice: item.product.price,
+            quantity: item.quantity,
+            selectedSize: item.selectedSize || undefined,
+            selectedColor: item.selectedColor || undefined,
+          })),
+        }),
+      });
+
+      if (response.ok) {
+        const data = await response.json();
+        setIsSuccess(true);
+        setOrderId(data.orderId);
+        clearCart();
+      } else {
+        const errorData = await response.json();
+        alert(errorData.error || "Có lỗi xảy ra khi xử lý đơn hàng. Vui lòng thử lại!");
+      }
+    } catch (error) {
+      console.error("Order submit failed:", error);
+      alert("Kết nối đến máy chủ thất bại. Vui lòng thử lại sau!");
+    } finally {
       setIsSubmitting(false);
-      setIsSuccess(true);
-      const generatedId = `VIBE-${Math.floor(100000 + Math.random() * 900000)}`;
-      setOrderId(generatedId);
-      clearCart();
-    }, 2000);
+    }
   };
 
   const formatPrice = (price: number) => {
