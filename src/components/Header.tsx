@@ -31,6 +31,7 @@ export default function Header() {
     { name: "Trang chủ", href: "/" },
     { name: "Cửa hàng", href: "/?category=all" },
     { name: "Yêu thích", href: "/wishlist" },
+    { name: "Quản trị", href: "/admin" },
   ];
 
   return (
