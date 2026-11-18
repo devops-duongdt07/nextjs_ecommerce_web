@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { ShoppingBag, Heart, Search, Menu, X, ShoppingCart } from "lucide-react";
 import { useCart } from "@/context/CartContext";
+import ThemeToggle from "@/components/ThemeToggle";
 
 export default function Header() {
   const { cartCount, wishlist } = useCart();
@@ -87,6 +88,9 @@ export default function Header() {
               <Search className="h-4 w-4" />
             </button>
           </form>
+
+          {/* Theme Toggle */}
+          <ThemeToggle />
 
           {/* Wishlist Icon */}
           <Link

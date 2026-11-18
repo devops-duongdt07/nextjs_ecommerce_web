@@ -1,0 +1,23 @@
+services:
+  postgres:
+    # Dùng image đã có sẵn trên máy để không phải pull (mạng tới Docker Hub đang chậm)
+    image: postgres:16-alpine
+    container_name: ecommerce-web-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ecommerce
+      POSTGRES_PASSWORD: ecommerce
+      POSTGRES_DB: ecommerce
+    ports:
+      # 5433 để tránh đụng các Postgres local/Docker khác đang dùng 5432
+      - "5433:5432"
+    volumes:
+      - ecommerce-pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ecommerce -d ecommerce"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+volumes:
+  ecommerce-pgdata:

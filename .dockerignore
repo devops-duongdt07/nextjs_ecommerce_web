@@ -1,0 +1,16 @@
+node_modules
+.next
+.git
+.gitignore
+.env
+.env.*
+!.env.example
+prisma/dev.db
+tsconfig.tsbuildinfo
+terraform.tfstate*
+README.md
+CLAUDE.md
+AGENTS.md
+.DS_Store
+Dockerfile
+docker-compose*.yml

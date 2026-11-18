@@ -1,8 +1,22 @@
 @import "tailwindcss";
 
+/*
+ * Chuyển dark mode của Tailwind từ "theo OS" (prefers-color-scheme) sang
+ * "theo class" để có thể switch bằng tay. Khi <html> có class "dark" thì mọi
+ * utility `dark:*` bên trong mới được áp dụng.
+ */
+@custom-variant dark (&:where(.dark, .dark *));
+
 :root {
   --background: #ffffff;
   --foreground: #171717;
+  color-scheme: light;
+}
+
+.dark {
+  --background: #0a0a0a;
+  --foreground: #ededed;
+  color-scheme: dark;
 }
 
 @theme inline {
@@ -10,13 +24,6 @@
   --color-foreground: var(--foreground);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
 }
 
 body {
