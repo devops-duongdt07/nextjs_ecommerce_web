@@ -5,6 +5,7 @@ import { CartProvider } from "@/context/CartContext";
 import { ThemeProvider } from "@/context/ThemeContext";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
+import SessionGuard from "@/components/SessionGuard";
 
 /**
  * Chạy đồng bộ ngay khi trình duyệt parse HTML (trước first paint) để áp theme
@@ -56,6 +57,7 @@ export default function RootLayout({
       <body suppressHydrationWarning className="min-h-full flex flex-col bg-zinc-50 text-zinc-900 dark:bg-zinc-950 dark:text-zinc-50 font-sans">
         <ThemeProvider>
           <CartProvider>
+            <SessionGuard />
             <Header />
             <main className="flex-1 flex flex-col">{children}</main>
             <Footer />

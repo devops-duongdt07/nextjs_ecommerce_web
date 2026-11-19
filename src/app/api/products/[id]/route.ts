@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { requireAdminApi } from "@/lib/auth";
 
 export async function GET(
   request: NextRequest,
@@ -89,6 +90,9 @@ export async function PUT(
   request: NextRequest,
   props: { params: Promise<{ id: string }> }
 ) {
+  const denied = await requireAdminApi();
+  if (denied) return denied;
+
   try {
     const params = await props.params;
     const { id } = params;
@@ -211,6 +215,9 @@ export async function DELETE(
   request: NextRequest,
   props: { params: Promise<{ id: string }> }
 ) {
+  const denied = await requireAdminApi();
+  if (denied) return denied;
+
   try {
     const params = await props.params;
     const { id } = params;

@@ -6,6 +6,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { ShoppingBag, Heart, Search, Menu, X, ShoppingCart } from "lucide-react";
 import { useCart } from "@/context/CartContext";
 import ThemeToggle from "@/components/ThemeToggle";
+import HeaderAuth from "@/components/HeaderAuth";
 
 export default function Header() {
   const { cartCount, wishlist } = useCart();
@@ -92,6 +93,9 @@ export default function Header() {
           {/* Theme Toggle */}
           <ThemeToggle />
 
+          {/* Auth */}
+          <HeaderAuth />
+
           {/* Wishlist Icon */}
           <Link
             href="/wishlist"
@@ -167,6 +171,8 @@ export default function Header() {
               );
             })}
           </nav>
+
+          <HeaderAuth variant="mobile" />
         </div>
       )}
     </header>

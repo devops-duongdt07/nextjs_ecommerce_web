@@ -21,6 +21,24 @@ You can start editing the page by modifying `app/page.tsx`. The page auto-update
 
 This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
 
+## Đăng nhập quản trị
+
+Khu vực `/admin` và các API ghi (thêm/sửa/xoá sản phẩm, danh mục) được bảo vệ bằng Supabase Auth.
+
+**Tạo tài khoản:** đăng nhập bằng một tài khoản admin, vào `/admin/users` để thêm người dùng mới, cấp/thu hồi quyền quản trị hoặc xoá tài khoản. Không cần mở Supabase Dashboard.
+
+Nếu chưa có admin đầu tiên, tạo thủ công một lần trong Supabase Dashboard → **Authentication → Users → Add user** (bật *Auto Confirm*), rồi cấp quyền bằng terminal:
+
+```bash
+pnpm admin:grant admin@vibecart.vn
+# thu hồi quyền:
+pnpm admin:grant admin@vibecart.vn none
+```
+
+Sau khi đổi role, user cần đăng xuất rồi đăng nhập lại (JWT cũ chưa chứa role mới). Để nhận được email đặt lại mật khẩu, thêm `http://localhost:3000/auth/callback` vào **Authentication → URL Configuration → Redirect URLs**.
+
+Quyền admin nằm trong `app_metadata.role` của Supabase (người dùng không tự sửa được), không lưu trong database Prisma.
+
 ## Learn More
 
 To learn more about Next.js, take a look at the following resources:

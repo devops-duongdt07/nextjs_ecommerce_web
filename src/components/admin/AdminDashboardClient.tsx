@@ -17,6 +17,7 @@ import {
   AlertCircle,
   ArrowUpDown,
   RefreshCw,
+  Users,
 } from "lucide-react";
 import { Product } from "@/data/products";
 import ProductFormModal from "./ProductFormModal";
@@ -235,6 +236,15 @@ export default function AdminDashboardClient() {
               <Layers className="h-4 w-4" />
               <span>Quản lý danh mục</span>
             </button>
+
+            <Link
+              href="/admin/users"
+              className="flex items-center gap-2 rounded-xl border border-zinc-200 bg-white px-4 py-2.5 text-sm font-semibold text-zinc-700 shadow-xs hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-300 dark:hover:bg-zinc-700"
+              title="Quản lý người dùng"
+            >
+              <Users className="h-4 w-4" />
+              <span className="hidden lg:inline">Người dùng</span>
+            </Link>
 
             <button
               onClick={handleOpenCreateModal}
