@@ -46,10 +46,11 @@ export default function LoginForm() {
 
     try {
       const supabase = createClient();
-      const { error: signInError } = await supabase.auth.signInWithPassword({
-        email: email.trim(),
-        password,
-      });
+      const { data: signInData, error: signInError } =
+        await supabase.auth.signInWithPassword({
+          email: email.trim(),
+          password,
+        });
 
       if (signInError) {
         setError(translateAuthError(signInError.message));
@@ -57,7 +58,11 @@ export default function LoginForm() {
         return;
       }
 
-      const redirectTo = safeRedirectPath(searchParams.get("redirect"));
+      const isAdminUser = signInData.user?.app_metadata?.role === "admin";
+      const redirectTo = safeRedirectPath(
+        searchParams.get("redirect"),
+        isAdminUser ? "/admin" : "/",
+      );
       router.replace(redirectTo);
       router.refresh();
     } catch {

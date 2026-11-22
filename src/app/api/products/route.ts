@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireAdminApi } from "@/lib/auth";
+import { toProductDTO } from "@/lib/product-mapper";
 
 export async function GET(request: NextRequest) {
   try {
@@ -37,24 +38,7 @@ export async function GET(request: NextRequest) {
       },
     });
 
-    // Map Prisma models to match the frontend Product interface
-    const products = dbProducts.map((p) => ({
-      id: p.id,
-      name: p.name,
-      price: p.price,
-      originalPrice: p.originalPrice ?? undefined,
-      description: p.description,
-      category: p.categoryId,
-      images: p.images.map((img) => img.url),
-      rating: {
-        rate: p.ratingRate,
-        count: p.ratingCount,
-      },
-      sizes: p.sizes.length > 0 ? p.sizes.map((s) => s.name) : undefined,
-      colors: p.colors.length > 0 ? p.colors.map((c) => ({ name: c.name, hex: c.hex })) : undefined,
-      featured: p.featured,
-      details: p.details.length > 0 ? p.details.map((d) => d.text) : undefined,
-    }));
+    const products = dbProducts.map(toProductDTO);
 
     return NextResponse.json(products);
   } catch (error) {
@@ -146,23 +130,7 @@ export async function POST(request: NextRequest) {
       },
     });
 
-    const responseProduct = {
-      id: createdProduct.id,
-      name: createdProduct.name,
-      price: createdProduct.price,
-      originalPrice: createdProduct.originalPrice ?? undefined,
-      description: createdProduct.description,
-      category: createdProduct.categoryId,
-      images: createdProduct.images.map((img) => img.url),
-      rating: {
-        rate: createdProduct.ratingRate,
-        count: createdProduct.ratingCount,
-      },
-      sizes: createdProduct.sizes.length > 0 ? createdProduct.sizes.map((s) => s.name) : undefined,
-      colors: createdProduct.colors.length > 0 ? createdProduct.colors.map((c) => ({ name: c.name, hex: c.hex })) : undefined,
-      featured: createdProduct.featured,
-      details: createdProduct.details.length > 0 ? createdProduct.details.map((d) => d.text) : undefined,
-    };
+    const responseProduct = toProductDTO(createdProduct);
 
     return NextResponse.json(responseProduct, { status: 201 });
   } catch (error) {

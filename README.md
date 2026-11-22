@@ -39,6 +39,15 @@ Sau khi đổi role, user cần đăng xuất rồi đăng nhập lại (JWT cũ
 
 Quyền admin nằm trong `app_metadata.role` của Supabase (người dùng không tự sửa được), không lưu trong database Prisma.
 
+## Tài khoản người dùng
+
+- `/account`: đổi họ tên (lưu ở Supabase `user_metadata.full_name`) và đổi mật khẩu (cần nhập đúng mật khẩu hiện tại).
+- `/account/orders`: danh sách đơn hàng đặt khi đang đăng nhập. Khách vẫn checkout được, nhưng đơn của khách (`userId = null`) không hiện trong tài khoản.
+- Giỏ hàng và yêu thích:
+  - Chưa đăng nhập: lưu `localStorage`.
+  - Đã đăng nhập: lưu ở PostgreSQL (`CartItem`, `WishlistItem`) và đồng bộ giữa các thiết bị.
+  - Khi đăng nhập, dữ liệu server được ưu tiên; giỏ khách trong `localStorage` bị bỏ.
+
 ## Learn More
 
 To learn more about Next.js, take a look at the following resources:

@@ -75,6 +75,7 @@ function withRefreshedCookies(from: NextResponse, to: NextResponse) {
 export const config = {
   matcher: [
     "/admin/:path*",
+    "/account/:path*",
     "/login",
     "/forgot-password",
     "/reset-password",

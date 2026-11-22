@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireAdminApi } from "@/lib/auth";
+import { toProductDTO } from "@/lib/product-mapper";
 
 export async function GET(
   request: NextRequest,
@@ -24,24 +25,7 @@ export async function GET(
       return NextResponse.json({ error: "Product not found" }, { status: 404 });
     }
 
-    // Map Prisma models to match the frontend Product interface
-    const product = {
-      id: dbProduct.id,
-      name: dbProduct.name,
-      price: dbProduct.price,
-      originalPrice: dbProduct.originalPrice ?? undefined,
-      description: dbProduct.description,
-      category: dbProduct.categoryId,
-      images: dbProduct.images.map((img) => img.url),
-      rating: {
-        rate: dbProduct.ratingRate,
-        count: dbProduct.ratingCount,
-      },
-      sizes: dbProduct.sizes.length > 0 ? dbProduct.sizes.map((s) => s.name) : undefined,
-      colors: dbProduct.colors.length > 0 ? dbProduct.colors.map((c) => ({ name: c.name, hex: c.hex })) : undefined,
-      featured: dbProduct.featured,
-      details: dbProduct.details.length > 0 ? dbProduct.details.map((d) => d.text) : undefined,
-    };
+    const product = toProductDTO(dbProduct);
 
     // Get up to 4 related products of the same category (excluding current product)
     const dbRelated = await prisma.product.findMany({
@@ -58,23 +42,7 @@ export async function GET(
       },
     });
 
-    const relatedProducts = dbRelated.map((p) => ({
-      id: p.id,
-      name: p.name,
-      price: p.price,
-      originalPrice: p.originalPrice ?? undefined,
-      description: p.description,
-      category: p.categoryId,
-      images: p.images.map((img) => img.url),
-      rating: {
-        rate: p.ratingRate,
-        count: p.ratingCount,
-      },
-      sizes: p.sizes.length > 0 ? p.sizes.map((s) => s.name) : undefined,
-      colors: p.colors.length > 0 ? p.colors.map((c) => ({ name: c.name, hex: c.hex })) : undefined,
-      featured: p.featured,
-      details: p.details.length > 0 ? p.details.map((d) => d.text) : undefined,
-    }));
+    const relatedProducts = dbRelated.map(toProductDTO);
 
     return NextResponse.json({
       product,
@@ -186,23 +154,7 @@ export async function PUT(
       });
     });
 
-    const responseProduct = {
-      id: updatedProduct.id,
-      name: updatedProduct.name,
-      price: updatedProduct.price,
-      originalPrice: updatedProduct.originalPrice ?? undefined,
-      description: updatedProduct.description,
-      category: updatedProduct.categoryId,
-      images: updatedProduct.images.map((img) => img.url),
-      rating: {
-        rate: updatedProduct.ratingRate,
-        count: updatedProduct.ratingCount,
-      },
-      sizes: updatedProduct.sizes.length > 0 ? updatedProduct.sizes.map((s) => s.name) : undefined,
-      colors: updatedProduct.colors.length > 0 ? updatedProduct.colors.map((c) => ({ name: c.name, hex: c.hex })) : undefined,
-      featured: updatedProduct.featured,
-      details: updatedProduct.details.length > 0 ? updatedProduct.details.map((d) => d.text) : undefined,
-    };
+    const responseProduct = toProductDTO(updatedProduct);
 
     return NextResponse.json(responseProduct);
   } catch (error) {

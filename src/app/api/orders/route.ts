@@ -1,5 +1,15 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { getCurrentUser } from "@/lib/auth";
+
+interface OrderItemInput {
+  productId: string;
+  productName: string;
+  productPrice: number;
+  quantity: number;
+  selectedSize?: string | null;
+  selectedColor?: string | null;
+}
 
 export async function POST(request: NextRequest) {
   try {
@@ -29,6 +39,10 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    // Đơn của người đã đăng nhập sẽ thuộc về tài khoản đó.
+    // userId luôn lấy từ session ở server, không tin dữ liệu client gửi lên.
+    const currentUser = await getCurrentUser();
+
     // Create Order with associated OrderItems in a nested relation
     const order = await prisma.order.create({
       data: {
@@ -36,10 +50,11 @@ export async function POST(request: NextRequest) {
         customerEmail: customerEmail || "",
         customerPhone,
         customerAddress,
-        paymentMethod,
+        paymentMethod: paymentMethod || "cod",
         totalAmount,
+        userId: currentUser?.id ?? null,
         orderItems: {
-          create: items.map((item: any) => ({
+          create: (items as OrderItemInput[]).map((item) => ({
             productId: item.productId,
             productName: item.productName,
             productPrice: item.productPrice,

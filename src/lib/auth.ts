@@ -45,6 +45,31 @@ export async function requireAdmin(redirectPath = "/admin"): Promise<User | null
 }
 
 /**
+ * Dùng trong Server Component cần đăng nhập (không cần quyền admin).
+ * Chưa đăng nhập → redirect về /login kèm đường dẫn quay lại.
+ */
+export async function requireUser(redirectPath = "/account"): Promise<User> {
+  const user = await getCurrentUser();
+  if (!user) redirect(`/login?redirect=${encodeURIComponent(redirectPath)}`);
+  return user;
+}
+
+/**
+ * Dùng trong Route Handler cần đăng nhập (không cần quyền admin).
+ * Trả về Response 401 nếu chưa đăng nhập, hoặc null nếu được phép tiếp tục.
+ */
+export async function requireUserApi(): Promise<NextResponse | null> {
+  const user = await getCurrentUser();
+  if (!user) {
+    return NextResponse.json(
+      { error: "Bạn cần đăng nhập để thực hiện thao tác này." },
+      { status: 401 },
+    );
+  }
+  return null;
+}
+
+/**
  * Dùng trong Route Handler. Trả về Response lỗi nếu không hợp lệ,
  * hoặc null nếu được phép tiếp tục.
  */

@@ -30,6 +30,8 @@ model Product {
   colors        ProductColor[]
   featured      Boolean         @default(false)
   details       ProductDetail[]
+  cartItems     CartItem[]
+  wishlistItems WishlistItem[]
   createdAt     DateTime        @default(now())
   updatedAt     DateTime        @updatedAt
 }
@@ -71,9 +73,43 @@ model Order {
   customerAddress String
   paymentMethod   String
   totalAmount     Float
+  /** Supabase Auth user id — null nếu khách đặt hàng không đăng nhập. */
+  userId          String?
   createdAt       DateTime    @default(now())
   updatedAt       DateTime    @updatedAt
   orderItems      OrderItem[]
+
+  @@index([userId])
+}
+
+model CartItem {
+  id            String   @id @default(cuid())
+  /** Supabase Auth user id. */
+  userId        String
+  productId     String
+  product       Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  quantity      Int
+  selectedSize  String?
+  selectedColor String?
+  /** Khoá biến thể "size::color" để unique hoạt động cả khi giá trị null. */
+  variantKey    String
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@unique([userId, productId, variantKey])
+  @@index([userId])
+}
+
+model WishlistItem {
+  id        String   @id @default(cuid())
+  /** Supabase Auth user id. */
+  userId    String
+  productId String
+  product   Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@unique([userId, productId])
+  @@index([userId])
 }
 
 model OrderItem {

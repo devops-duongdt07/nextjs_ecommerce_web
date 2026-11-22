@@ -3,11 +3,20 @@
 import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { LayoutDashboard, LogIn, LogOut, User, Users } from "lucide-react";
+import {
+  LayoutDashboard,
+  LogIn,
+  LogOut,
+  ReceiptText,
+  User,
+  UserRound,
+  Users,
+} from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 
 type AuthState = {
   email: string;
+  name: string;
   isAdmin: boolean;
 } | null;
 
@@ -32,6 +41,7 @@ export default function HeaderAuth({
 
     const readSession = (sessionUser: {
       email?: string;
+      user_metadata?: Record<string, unknown>;
       app_metadata?: Record<string, unknown>;
     } | null) => {
       if (!active) return;
@@ -39,6 +49,10 @@ export default function HeaderAuth({
         sessionUser
           ? {
               email: sessionUser.email ?? "",
+              name:
+                typeof sessionUser.user_metadata?.full_name === "string"
+                  ? sessionUser.user_metadata.full_name
+                  : "",
               isAdmin: sessionUser.app_metadata?.role === "admin",
             }
           : null,
@@ -81,7 +95,8 @@ export default function HeaderAuth({
     router.refresh();
   };
 
-  const initial = user?.email ? user.email.charAt(0).toUpperCase() : "?";
+  const displayName = user?.name?.trim() || user?.email || "";
+  const initial = displayName ? displayName.charAt(0).toUpperCase() : "?";
 
   if (variant === "mobile") {
     return (
@@ -91,6 +106,22 @@ export default function HeaderAuth({
             <p className="px-3 text-xs text-zinc-500 dark:text-zinc-400">
               Đăng nhập với <span className="font-medium">{user.email}</span>
             </p>
+            <Link
+              href="/account"
+              onClick={() => setOpen(false)}
+              className="flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium text-zinc-600 transition-colors hover:bg-zinc-50 hover:text-zinc-900 dark:text-zinc-400 dark:hover:bg-zinc-900 dark:hover:text-zinc-100"
+            >
+              <UserRound className="h-4 w-4" />
+              Tài khoản của tôi
+            </Link>
+            <Link
+              href="/account/orders"
+              onClick={() => setOpen(false)}
+              className="flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium text-zinc-600 transition-colors hover:bg-zinc-50 hover:text-zinc-900 dark:text-zinc-400 dark:hover:bg-zinc-900 dark:hover:text-zinc-100"
+            >
+              <ReceiptText className="h-4 w-4" />
+              Đơn hàng của tôi
+            </Link>
             {user.isAdmin && (
               <Link
                 href="/admin"
@@ -158,7 +189,7 @@ export default function HeaderAuth({
         className="flex h-9 w-9 items-center justify-center rounded-full bg-gradient-to-br from-violet-600 to-indigo-600 text-sm font-bold text-white transition-opacity hover:opacity-90"
         aria-label={`Tài khoản: ${user.email}`}
         aria-expanded={open}
-        title={user.email}
+        title={displayName}
       >
         {initial || <User className="h-4 w-4" />}
       </button>
@@ -166,13 +197,36 @@ export default function HeaderAuth({
       {open && (
         <div className="absolute right-0 z-50 mt-2 w-60 overflow-hidden rounded-xl border border-zinc-200 bg-white shadow-xl dark:border-zinc-800 dark:bg-zinc-900">
           <div className="border-b border-zinc-100 px-4 py-3 dark:border-zinc-800">
-            <p className="truncate text-sm font-medium text-zinc-900 dark:text-zinc-50">
+            {user.name && (
+              <p className="truncate text-sm font-semibold text-zinc-900 dark:text-zinc-50">
+                {user.name}
+              </p>
+            )}
+            <p className="truncate text-xs text-zinc-500 dark:text-zinc-400">
               {user.email}
             </p>
-            <p className="mt-0.5 text-xs text-zinc-500 dark:text-zinc-400">
+            <p className="mt-1 text-[11px] font-semibold uppercase tracking-wider text-indigo-600 dark:text-indigo-400">
               {user.isAdmin ? "Quản trị viên" : "Người dùng"}
             </p>
           </div>
+
+          <Link
+            href="/account"
+            onClick={() => setOpen(false)}
+            className="flex items-center gap-2 px-4 py-2.5 text-sm text-zinc-700 transition-colors hover:bg-zinc-50 dark:text-zinc-300 dark:hover:bg-zinc-800"
+          >
+            <UserRound className="h-4 w-4" />
+            Tài khoản của tôi
+          </Link>
+
+          <Link
+            href="/account/orders"
+            onClick={() => setOpen(false)}
+            className="flex items-center gap-2 px-4 py-2.5 text-sm text-zinc-700 transition-colors hover:bg-zinc-50 dark:text-zinc-300 dark:hover:bg-zinc-800"
+          >
+            <ReceiptText className="h-4 w-4" />
+            Đơn hàng của tôi
+          </Link>
 
           {user.isAdmin && (
             <Link
