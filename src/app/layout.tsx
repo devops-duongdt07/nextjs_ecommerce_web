@@ -38,6 +38,13 @@ const geistMono = Geist_Mono({
 export const metadata: Metadata = {
   title: "VibeCart - Trải nghiệm mua sắm thời thượng",
   description: "Trang thương mại điện tử chuyên cung cấp sản phẩm thời trang, đồ điện tử, giày dép và phụ kiện cao cấp.",
+  icons: {
+    icon: [
+      { url: "/favicon.png", sizes: "any" },
+      { url: "/icon.png", type: "image/png" }
+    ],
+    apple: "/favicon.png",
+  },
 };
 
 export default function RootLayout({

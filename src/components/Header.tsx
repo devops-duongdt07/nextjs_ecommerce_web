@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { usePathname, useRouter } from "next/navigation";
 import { ShoppingBag, Heart, Search, Menu, X, ShoppingCart } from "lucide-react";
 import { useCart } from "@/context/CartContext";
@@ -41,7 +42,17 @@ export default function Header() {
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
         {/* Logo */}
         <div className="flex items-center gap-8">
-          <Link href="/" className="flex items-center gap-2">
+          <Link href="/" className="flex items-center gap-2.5 group">
+            <div className="relative h-9 w-9 overflow-hidden rounded-xl shadow-md shadow-indigo-500/10 transition-transform group-hover:scale-105">
+              <Image
+                src="/favicon.png"
+                alt="VibeCart Logo"
+                width={36}
+                height={36}
+                className="h-full w-full object-cover"
+                priority
+              />
+            </div>
             <span className="bg-gradient-to-r from-violet-600 to-indigo-600 bg-clip-text text-2xl font-black tracking-tight text-transparent dark:from-violet-400 dark:to-indigo-400">
               VIBECART.
             </span>
