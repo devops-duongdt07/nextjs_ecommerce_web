@@ -1,11 +1,15 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useSyncExternalStore } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, CheckCircle, CreditCard, ShieldCheck, ShoppingBag, Truck, Sparkles } from "lucide-react";
+import { ArrowLeft, CheckCircle, CreditCard, ShieldCheck, Truck, Sparkles } from "lucide-react";
 import { useCart } from "@/context/CartContext";
+import { calcOrderTotals, formatVnd } from "@/lib/pricing";
+
+/** Không cần subscribe gì cả — chỉ dùng để biết component đã hydrate ở client chưa. */
+const subscribeToNothing = () => () => {};
 
 export default function CheckoutPage() {
   const { cart, cartTotal, clearCart } = useCart();
@@ -26,11 +30,19 @@ export default function CheckoutPage() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSuccess, setIsSuccess] = useState(false);
   const [orderId, setOrderId] = useState("");
-  const [mounted, setMounted] = useState(false);
+  /** Tổng tiền do server tính lại từ giá trong DB, dùng cho màn hình thành công. */
+  const [serverTotal, setServerTotal] = useState<number | null>(null);
 
-  useEffect(() => {
-    setMounted(true);
-  }, []);
+  /**
+   * false khi SSR/hydrate, true sau khi đã ở client.
+   * Dùng useSyncExternalStore thay vì setState trong useEffect để tránh
+   * cascading render (và tránh lỗi react-hooks/set-state-in-effect).
+   */
+  const mounted = useSyncExternalStore(
+    subscribeToNothing,
+    () => true,
+    () => false
+  );
 
   // Sync back if cart is empty and not checked out
   useEffect(() => {
@@ -68,11 +80,10 @@ export default function CheckoutPage() {
           customerPhone: formData.phone,
           customerAddress: `${formData.address}, ${formData.city}`,
           paymentMethod: formData.paymentMethod,
-          totalAmount: totalAmount,
+          // Server sẽ tính lại tổng tiền từ giá trong DB; gửi lên chỉ để phát hiện lệch giá.
+          totalAmount,
           items: cart.map((item) => ({
             productId: item.product.id,
-            productName: item.product.name,
-            productPrice: item.product.price,
             quantity: item.quantity,
             selectedSize: item.selectedSize || undefined,
             selectedColor: item.selectedColor || undefined,
@@ -84,10 +95,24 @@ export default function CheckoutPage() {
         const data = await response.json();
         setIsSuccess(true);
         setOrderId(data.orderId);
+        setServerTotal(
+          typeof data?.totals?.totalAmount === "number" ? data.totals.totalAmount : null
+        );
         clearCart();
       } else {
         const errorData = await response.json();
-        alert(errorData.error || "Có lỗi xảy ra khi xử lý đơn hàng. Vui lòng thử lại!");
+        if (
+          errorData?.code === "PRICE_CHANGED" &&
+          typeof errorData?.totals?.totalAmount === "number"
+        ) {
+          alert(
+            `Giá đơn hàng vừa thay đổi. Tổng tiền mới là ${formatVnd(
+              errorData.totals.totalAmount
+            )}. Vui lòng kiểm tra lại giỏ hàng rồi đặt lại.`
+          );
+        } else {
+          alert(errorData.error || "Có lỗi xảy ra khi xử lý đơn hàng. Vui lòng thử lại!");
+        }
       }
     } catch (error) {
       console.error("Order submit failed:", error);
@@ -97,12 +122,8 @@ export default function CheckoutPage() {
     }
   };
 
-  const formatPrice = (price: number) => {
-    return new Intl.NumberFormat("vi-VN", { style: "currency", currency: "VND" }).format(price);
-  };
-
-  const shippingFee = cartTotal > 1000000 ? 0 : 30000;
-  const totalAmount = cartTotal + shippingFee;
+  // Dùng chung quy tắc với API để con số hiển thị và con số server tính không lệch nhau.
+  const { shippingFee, totalAmount } = calcOrderTotals(cartTotal);
 
   if (isSuccess) {
     return (
@@ -142,7 +163,7 @@ export default function CheckoutPage() {
 
             <span className="text-zinc-500 pt-2 border-t border-zinc-100 dark:border-zinc-800">Tổng thanh toán:</span>
             <span className="font-black text-indigo-600 dark:text-indigo-400 text-right text-lg pt-2 border-t border-zinc-100 dark:border-zinc-800">
-              {formatPrice(totalAmount)}
+              {formatVnd(serverTotal ?? totalAmount)}
             </span>
           </div>
         </div>
@@ -368,7 +389,7 @@ export default function CheckoutPage() {
                     </div>
                   </div>
                   <span className="text-xs font-bold text-zinc-900 dark:text-white">
-                    {formatPrice(item.product.price * item.quantity)}
+                    {formatVnd(item.product.price * item.quantity)}
                   </span>
                 </div>
               ))}
@@ -378,7 +399,7 @@ export default function CheckoutPage() {
             <div className="flex flex-col gap-2.5 text-sm pt-4 border-t border-zinc-100 dark:border-zinc-800">
               <div className="flex justify-between">
                 <span className="text-zinc-500">Tạm tính</span>
-                <span className="font-bold text-zinc-800 dark:text-zinc-200">{formatPrice(cartTotal)}</span>
+                <span className="font-bold text-zinc-800 dark:text-zinc-200">{formatVnd(cartTotal)}</span>
               </div>
               
               <div className="flex justify-between">
@@ -387,7 +408,7 @@ export default function CheckoutPage() {
                   {shippingFee === 0 ? (
                     <span className="text-green-600 dark:text-green-400 font-bold">Miễn phí</span>
                   ) : (
-                    formatPrice(shippingFee)
+                    formatVnd(shippingFee)
                   )}
                 </span>
               </div>
@@ -396,7 +417,7 @@ export default function CheckoutPage() {
             <div className="flex justify-between items-baseline pt-4 border-t border-zinc-100 dark:border-zinc-800">
               <span className="text-base font-bold text-zinc-900 dark:text-white">Tổng cộng</span>
               <span className="text-2xl font-black text-indigo-600 dark:text-indigo-400">
-                {formatPrice(totalAmount)}
+                {formatVnd(totalAmount)}
               </span>
             </div>
 
