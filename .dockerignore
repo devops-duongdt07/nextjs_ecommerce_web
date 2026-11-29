@@ -1,16 +1,19 @@
-node_modules
-.next
-.git
-.gitignore
+node_modules/
+# dist/ Project này không sinh ra dist/. Next đẻ ra .next/. Dòng thừa.
+*.log
+AGENTS.md
+CLAUDE.md
+README.md
+# tsconfig.json  Không được ignore
+.next/
 .env
 .env.*
-!.env.example
-prisma/dev.db
 tsconfig.tsbuildinfo
-terraform.tfstate*
-README.md
-CLAUDE.md
-AGENTS.md
-.DS_Store
+.git/
+prisma/dev.db
+# Vì COPY . . ở stage builder lấy hash của toàn context làm cache key. Bạn sửa 1 dòng trong docker-compose.yml để đổi port → context đổi → layer COPY . . đổi → prisma generate + pnpm build chạy lại từ đầu (~vài phút). Ignore nó thì sửa compose không ảnh hưởng gì tới image đang build. Docker vẫn đọc được Dockerfile dù nó nằm trong .dockerignore — file này luôn được gửi riêng.
 Dockerfile
 docker-compose*.yml
+# END
+.DS_Store
+terraform.tfstate*
