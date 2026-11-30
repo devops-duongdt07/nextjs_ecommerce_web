@@ -1,0 +1,34 @@
+services:
+  db:
+    # ten-service: Cấu hình service ở đây
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: postgres
+    # khai báo volumns
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  app:
+    build: .
+    ports:
+      - "3000:3000"
+    environment:
+      DATABASE_URL: postgresql://postgres:postgres@db:5432/postgres
+      NEXT_PUBLIC_SUPABASE_URL: https://mxrjxhgidogoozrumqqg.supabase.co/rest/v1/
+      NEXT_PUBLIC_SUPABASE_PUBLISHABLE_DEFAULT_KEY: sb_publishable_7Q33u13zzB4rgm4d-PnYWw_8GI89hmc
+    depends_on:
+      db:
+        condition: service_healthy
+    command: sh -c "pnpm exec prisma migrate deploy && pnpm exec prisma db seed && pnpm start"
+
+volumes:
+  postgres_data:
