@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState } from "react";
 import { X, Plus, Trash2, Image as ImageIcon, Sparkles, AlertCircle, Check, Loader2 } from "lucide-react";
 import { Product, ProductColor } from "@/data/products";
 
@@ -12,8 +12,27 @@ interface ProductFormModalProps {
   categories: { id: string; name: string }[];
 }
 
-export default function ProductFormModal({
-  isOpen,
+/** Giá trị mặc định khi tạo sản phẩm mới. */
+const NEW_PRODUCT_DEFAULTS = {
+  images: ["https://images.unsplash.com/photo-1523275335684-37898b6baf30?w=600&auto=format&fit=crop&q=80"],
+  sizes: ["S", "M", "L"],
+  colors: [
+    { name: "Đen", hex: "#18181b" },
+    { name: "Trắng", hex: "#f4f4f5" },
+  ] as ProductColor[],
+  details: ["Chất liệu cao cấp, độ bền vượt trội", "Thiết kế hiện đại, phù hợp nhiều phong cách"],
+};
+
+/**
+ * Chỉ mount form khi modal mở. Mỗi lần mở (hoặc đổi sản phẩm đang sửa) form được
+ * mount lại nên state tự khởi tạo từ `initialData`, không cần effect để reset.
+ */
+export default function ProductFormModal(props: ProductFormModalProps) {
+  if (!props.isOpen) return null;
+  return <ProductForm key={props.initialData?.id ?? "new"} {...props} />;
+}
+
+function ProductForm({
   onClose,
   onSuccess,
   initialData,
@@ -21,27 +40,39 @@ export default function ProductFormModal({
 }: ProductFormModalProps) {
   const isEdit = Boolean(initialData);
 
-  const [name, setName] = useState("");
-  const [categoryId, setCategoryId] = useState("clothing");
-  const [price, setPrice] = useState<number | "">("");
-  const [originalPrice, setOriginalPrice] = useState<number | "">("");
-  const [description, setDescription] = useState("");
-  const [featured, setFeatured] = useState(false);
-  
+  const [name, setName] = useState(initialData?.name || "");
+  const [categoryId, setCategoryId] = useState(
+    () => initialData?.category || categories.find((c) => c.id !== "all")?.id || "clothing",
+  );
+  const [price, setPrice] = useState<number | "">(initialData?.price ?? "");
+  const [originalPrice, setOriginalPrice] = useState<number | "">(initialData?.originalPrice ?? "");
+  const [description, setDescription] = useState(initialData?.description || "");
+  const [featured, setFeatured] = useState(Boolean(initialData?.featured));
+
   // Images
-  const [images, setImages] = useState<string[]>([""]);
-  
+  const [images, setImages] = useState<string[]>(() =>
+    initialData
+      ? initialData.images?.length > 0 ? [...initialData.images] : [""]
+      : [...NEW_PRODUCT_DEFAULTS.images],
+  );
+
   // Sizes
-  const [sizes, setSizes] = useState<string[]>([]);
+  const [sizes, setSizes] = useState<string[]>(() =>
+    initialData ? [...(initialData.sizes ?? [])] : [...NEW_PRODUCT_DEFAULTS.sizes],
+  );
   const [newSizeInput, setNewSizeInput] = useState("");
 
   // Colors
-  const [colors, setColors] = useState<ProductColor[]>([]);
+  const [colors, setColors] = useState<ProductColor[]>(() =>
+    initialData ? [...(initialData.colors ?? [])] : [...NEW_PRODUCT_DEFAULTS.colors],
+  );
   const [newColorName, setNewColorName] = useState("");
   const [newColorHex, setNewColorHex] = useState("#000000");
 
   // Details / Highlights
-  const [details, setDetails] = useState<string[]>([]);
+  const [details, setDetails] = useState<string[]>(() =>
+    initialData ? [...(initialData.details ?? [])] : [...NEW_PRODUCT_DEFAULTS.details],
+  );
   const [newDetailInput, setNewDetailInput] = useState("");
 
   const [loading, setLoading] = useState(false);
@@ -51,11 +82,11 @@ export default function ProductFormModal({
   const [isAddingCat, setIsAddingCat] = useState(false);
   const [newCatInlineName, setNewCatInlineName] = useState("");
   const [catInlineLoading, setCatInlineLoading] = useState(false);
-  const [localCategories, setLocalCategories] = useState(categories);
-
-  useEffect(() => {
-    setLocalCategories(categories);
-  }, [categories]);
+  const [createdCategories, setCreatedCategories] = useState<{ id: string; name: string }[]>([]);
+  const localCategories = [
+    ...categories,
+    ...createdCategories.filter((created) => !categories.some((c) => c.id === created.id)),
+  ];
 
   const handleQuickCreateCategory = async () => {
     if (!newCatInlineName.trim()) return;
@@ -69,51 +100,16 @@ export default function ProductFormModal({
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "Lỗi tạo danh mục");
       
-      setLocalCategories((prev) => [...prev, { id: data.id, name: data.name }]);
+      setCreatedCategories((prev) => [...prev, { id: data.id, name: data.name }]);
       setCategoryId(data.id);
       setIsAddingCat(false);
       setNewCatInlineName("");
-    } catch (err: any) {
-      setError(err.message || "Không thể tạo danh mục");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Không thể tạo danh mục");
     } finally {
       setCatInlineLoading(false);
     }
   };
-
-  // Initialize or reset form when initialData / isOpen changes
-  useEffect(() => {
-    if (isOpen) {
-      setError(null);
-      if (initialData) {
-        setName(initialData.name || "");
-        setCategoryId(initialData.category || "clothing");
-        setPrice(initialData.price ?? "");
-        setOriginalPrice(initialData.originalPrice ?? "");
-        setDescription(initialData.description || "");
-        setFeatured(Boolean(initialData.featured));
-        setImages(initialData.images && initialData.images.length > 0 ? [...initialData.images] : [""]);
-        setSizes(initialData.sizes ? [...initialData.sizes] : []);
-        setColors(initialData.colors ? [...initialData.colors] : []);
-        setDetails(initialData.details ? [...initialData.details] : []);
-      } else {
-        setName("");
-        setCategoryId(categories.find((c) => c.id !== "all")?.id || "clothing");
-        setPrice("");
-        setOriginalPrice("");
-        setDescription("");
-        setFeatured(false);
-        setImages(["https://images.unsplash.com/photo-1523275335684-37898b6baf30?w=600&auto=format&fit=crop&q=80"]);
-        setSizes(["S", "M", "L"]);
-        setColors([
-          { name: "Đen", hex: "#18181b" },
-          { name: "Trắng", hex: "#f4f4f5" },
-        ]);
-        setDetails(["Chất liệu cao cấp, độ bền vượt trội", "Thiết kế hiện đại, phù hợp nhiều phong cách"]);
-      }
-    }
-  }, [isOpen, initialData, categories]);
-
-  if (!isOpen) return null;
 
   // Handlers for images
   const handleAddImageField = () => setImages([...images, ""]);
@@ -213,8 +209,8 @@ export default function ProductFormModal({
 
       onSuccess(data, isEdit);
       onClose();
-    } catch (err: any) {
-      setError(err.message || "Lỗi hệ thống khi gửi dữ liệu.");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Lỗi hệ thống khi gửi dữ liệu.");
     } finally {
       setLoading(false);
     }

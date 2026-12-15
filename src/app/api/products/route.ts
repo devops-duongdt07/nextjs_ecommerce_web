@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { requireAdminApi } from "@/lib/auth";
 import { toProductDTO } from "@/lib/product-mapper";
@@ -11,7 +12,7 @@ export async function GET(request: NextRequest) {
     const featured = searchParams.get("featured");
 
     // Build dynamic query filters
-    const where: any = {};
+    const where: Prisma.ProductWhereInput = {};
 
     if (category && category !== "all") {
       where.categoryId = category;

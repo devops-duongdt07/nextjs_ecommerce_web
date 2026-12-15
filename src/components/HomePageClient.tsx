@@ -7,6 +7,7 @@ import { useSearchParams, useRouter } from "next/navigation";
 import { Star, Heart, ShoppingCart, SlidersHorizontal, ArrowUpDown, RefreshCw, Eye } from "lucide-react";
 import { Product, CATEGORIES as STATIC_CATEGORIES } from "@/data/products";
 import { useCart } from "@/context/CartContext";
+import { useMounted } from "@/hooks/useMounted";
 
 export default function HomePageClient() {
   const searchParams = useSearchParams();
@@ -17,21 +18,19 @@ export default function HomePageClient() {
   const categoryParam = searchParams.get("category") || "all";
   const searchParam = searchParams.get("search") || "";
 
-  const [selectedCategory, setSelectedCategory] = useState(categoryParam);
-  const [searchQuery, setSearchQuery] = useState(searchParam);
+  // URL là nguồn sự thật cho bộ lọc danh mục / từ khoá
+  const selectedCategory = categoryParam;
+  const searchQuery = searchParam;
   const [sortBy, setSortBy] = useState("default");
   const [maxPrice, setMaxPrice] = useState(4000000);
   const [showFilters, setShowFilters] = useState(false);
   const [notification, setNotification] = useState<string | null>(null);
-  const [mounted, setMounted] = useState(false);
+  const mounted = useMounted();
 
   const [products, setProducts] = useState<Product[]>([]);
   const [categories, setCategories] = useState(STATIC_CATEGORIES);
   const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
-    setMounted(true);
-  }, []);
 
   useEffect(() => {
     const fetchCatalog = async () => {
@@ -69,15 +68,6 @@ export default function HomePageClient() {
       fetchCatalog();
     }
   }, [selectedCategory, searchQuery, mounted]);
-
-  // Sync state with URL params
-  useEffect(() => {
-    setSelectedCategory(categoryParam);
-  }, [categoryParam]);
-
-  useEffect(() => {
-    setSearchQuery(searchParam);
-  }, [searchParam]);
 
   // Handle category change
   const handleCategorySelect = (categoryId: string) => {

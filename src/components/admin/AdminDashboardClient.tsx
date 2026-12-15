@@ -24,9 +24,28 @@ import ProductFormModal from "./ProductFormModal";
 import DeleteConfirmModal from "./DeleteConfirmModal";
 import CategoryManagerModal from "./CategoryManagerModal";
 
+type AdminCategory = { id: string; name: string; productCount?: number };
+
+interface AdminData {
+  products: Product[] | null;
+  categories: AdminCategory[] | null;
+}
+
+/** Gọi API lấy sản phẩm & danh mục. Không đụng tới state của component. */
+async function fetchAdminData(): Promise<AdminData> {
+  const [prodRes, catRes] = await Promise.all([
+    fetch("/api/products"),
+    fetch("/api/categories"),
+  ]);
+  return {
+    products: prodRes.ok ? await prodRes.json() : null,
+    categories: catRes.ok ? await catRes.json() : null,
+  };
+}
+
 export default function AdminDashboardClient() {
   const [products, setProducts] = useState<Product[]>([]);
-  const [categories, setCategories] = useState<{ id: string; name: string; productCount?: number }[]>([]);
+  const [categories, setCategories] = useState<AdminCategory[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
 
@@ -53,36 +72,32 @@ export default function AdminDashboardClient() {
     }, 4000);
   };
 
-  // Fetch products & categories
-  const fetchData = async (isRefresh = false) => {
-    if (isRefresh) setRefreshing(true);
-    else setLoading(true);
-
-    try {
-      const [prodRes, catRes] = await Promise.all([
-        fetch("/api/products"),
-        fetch("/api/categories"),
-      ]);
-
-      if (prodRes.ok) {
-        const prodData = await prodRes.json();
-        setProducts(prodData);
-      }
-      if (catRes.ok) {
-        const catData = await catRes.json();
-        setCategories(catData);
-      }
-    } catch (err) {
-      console.error("Failed to load admin data:", err);
-      showToast("Không thể tải dữ liệu sản phẩm từ máy chủ", "error");
-    } finally {
-      setLoading(false);
-      setRefreshing(false);
-    }
+  // Cập nhật state từ kết quả API (gọi trong callback .then, không chạy đồng bộ trong effect)
+  const applyAdminData = (data: AdminData) => {
+    if (data.products) setProducts(data.products);
+    if (data.categories) setCategories(data.categories);
   };
 
+  const handleLoadError = (err: unknown) => {
+    console.error("Failed to load admin data:", err);
+    showToast("Không thể tải dữ liệu sản phẩm từ máy chủ", "error");
+  };
+
+  const finishLoading = () => {
+    setLoading(false);
+    setRefreshing(false);
+  };
+
+  // Nút "Làm mới" / sau khi đổi danh mục: hiện spinner refresh rồi tải lại
+  const fetchData = async (isRefresh = false) => {
+    if (isRefresh) setRefreshing(true);
+    await fetchAdminData().then(applyAdminData, handleLoadError).finally(finishLoading);
+  };
+
+  // Lần tải đầu (`loading` đã là true từ useState). Chỉ chạy một lần khi mount.
   useEffect(() => {
-    fetchData();
+    fetchAdminData().then(applyAdminData, handleLoadError).finally(finishLoading);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   // Filtered & Sorted products
@@ -173,8 +188,8 @@ export default function AdminDashboardClient() {
       setProducts((prev) => prev.filter((p) => p.id !== deletingProduct.id));
       showToast(`Đã xoá sản phẩm "${deletingProduct.name}" thành công!`);
       setDeletingProduct(null);
-    } catch (err: any) {
-      showToast(err.message || "Lỗi khi xoá sản phẩm", "error");
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : "Lỗi khi xoá sản phẩm", "error");
     } finally {
       setIsDeleting(false);
     }
@@ -356,7 +371,7 @@ export default function AdminDashboardClient() {
               {/* Featured Filter */}
               <select
                 value={filterFeatured}
-                onChange={(e) => setFilterFeatured(e.target.value as any)}
+                onChange={(e) => setFilterFeatured(e.target.value as typeof filterFeatured)}
                 className="rounded-xl border border-zinc-200 bg-white px-3.5 py-2 text-sm font-medium text-zinc-700 outline-none focus:border-indigo-600 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200"
               >
                 <option value="all">Tất cả trạng thái</option>
@@ -369,7 +384,7 @@ export default function AdminDashboardClient() {
                 <ArrowUpDown className="h-4 w-4 text-zinc-400" />
                 <select
                   value={sortBy}
-                  onChange={(e) => setSortBy(e.target.value as any)}
+                  onChange={(e) => setSortBy(e.target.value as typeof sortBy)}
                   className="rounded-xl border border-zinc-200 bg-white px-3.5 py-2 text-sm font-medium text-zinc-700 outline-none focus:border-indigo-600 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200"
                 >
                   <option value="newest">Mới nhất</option>

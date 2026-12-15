@@ -36,8 +36,14 @@ export default function ProductDetailPage() {
         const res = await fetch(`/api/products/${id}`);
         if (res.ok) {
           const data = await res.json();
-          setProduct(data.product);
+          const loaded: Product = data.product;
+          setProduct(loaded);
           setRelatedProducts(data.relatedProducts);
+          // Chọn màu / size mặc định cho sản phẩm vừa tải
+          setSelectedColor(loaded.colors?.[0]?.name ?? "");
+          setSelectedSize(loaded.sizes?.[0] ?? "");
+          setActiveImageIndex(0);
+          setQuantity(1);
         } else {
           setProduct(null);
         }
@@ -51,24 +57,6 @@ export default function ProductDetailPage() {
     
     fetchProductDetails();
   }, [id]);
-
-  // Set default color and size when product changes
-  useEffect(() => {
-    if (product) {
-      if (product.colors && product.colors.length > 0) {
-        setSelectedColor(product.colors[0].name);
-      } else {
-        setSelectedColor("");
-      }
-      if (product.sizes && product.sizes.length > 0) {
-        setSelectedSize(product.sizes[0]);
-      } else {
-        setSelectedSize("");
-      }
-      setActiveImageIndex(0);
-      setQuantity(1);
-    }
-  }, [product]);
 
   if (loading) {
     return (
@@ -112,8 +100,6 @@ export default function ProductDetailPage() {
   const formatPrice = (price: number) => {
     return new Intl.NumberFormat("vi-VN", { style: "currency", currency: "VND" }).format(price);
   };
-
-  const activeColorHex = product.colors?.find(c => c.name === selectedColor)?.hex;
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8 w-full flex-grow flex flex-col">

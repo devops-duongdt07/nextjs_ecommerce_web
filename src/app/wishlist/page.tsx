@@ -1,22 +1,20 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { Star, Heart, ShoppingCart, ArrowLeft, Eye, ShoppingBag } from "lucide-react";
 import { useCart } from "@/context/CartContext";
-import { CATEGORIES } from "@/data/products";
+import { useMounted } from "@/hooks/useMounted";
+import { CATEGORIES, type Product } from "@/data/products";
 
 export default function WishlistPage() {
   const { wishlist, toggleWishlist, addToCart } = useCart();
   const [notification, setNotification] = useState<string | null>(null);
-  const [mounted, setMounted] = useState(false);
+  const mounted = useMounted();
 
-  useEffect(() => {
-    setMounted(true);
-  }, []);
 
-  const handleQuickAdd = (e: React.MouseEvent, product: any) => {
+  const handleQuickAdd = (e: React.MouseEvent, product: Product) => {
     e.preventDefault();
     e.stopPropagation();
 

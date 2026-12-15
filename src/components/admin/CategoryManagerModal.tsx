@@ -61,8 +61,8 @@ export default function CategoryManagerModal({
       setNewCatName("");
       setNewCatId("");
       onCategoriesUpdated();
-    } catch (err: any) {
-      setError(err.message || "Lỗi khi tạo danh mục.");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Lỗi khi tạo danh mục.");
     } finally {
       setLoading(false);
     }
@@ -96,8 +96,8 @@ export default function CategoryManagerModal({
 
       setSuccess(`Đã xoá danh mục "${cat.name}" thành công.`);
       onCategoriesUpdated();
-    } catch (err: any) {
-      setError(err.message || "Lỗi khi xoá danh mục.");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Lỗi khi xoá danh mục.");
     } finally {
       setDeletingId(null);
     }
