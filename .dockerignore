@@ -17,3 +17,5 @@ docker-compose*.yml
 # END
 .DS_Store
 terraform.tfstate*
+# Workflow CI không cần trong image; ignore để sửa ci.yml không làm mất cache layer COPY . .
+.github/

@@ -50,3 +50,28 @@ jobs:
 
       - name: Unit test
         run: pnpm test
+
+  docker:
+    name: Build Docker image
+    # Chỉ build image khi job test đã pass
+    needs: test
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      # Buildx cần cho cache layer qua GitHub Actions cache
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      # Chỉ build để kiểm tra Dockerfile còn chạy được, chưa push lên registry
+      - name: Build image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: false
+          tags: ecommerce-web:${{ github.sha }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
