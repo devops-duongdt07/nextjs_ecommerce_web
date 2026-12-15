@@ -1,0 +1,52 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+# Huỷ run cũ khi có commit mới trên cùng branch/PR
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Test (install · ESLint · TypeScript · Unit test)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      # pnpm lấy version từ trường "packageManager" trong package.json
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+
+      # Tương đương `npm ci`: cài đúng theo lockfile, fail nếu lockfile lệch
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      # Sinh Prisma Client để TypeScript có type của model (không cần kết nối DB)
+      - name: Generate Prisma Client
+        run: pnpm exec prisma generate
+
+      - name: ESLint
+        run: pnpm lint
+
+      - name: TypeScript
+        run: pnpm typecheck
+
+      - name: Unit test
+        run: pnpm test
