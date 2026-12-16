@@ -17,6 +17,19 @@ services:
       timeout: 5s
       retries: 5
 
+  # Chạy migration + seed một lần rồi thoát. Dùng stage `builder` vì image cuối
+  # (runner) không còn pnpm / Prisma CLI / tsx.
+  migrate:
+    build:
+      context: .
+      target: builder
+    environment:
+      DATABASE_URL: postgresql://postgres:postgres@db:5432/postgres
+    depends_on:
+      db:
+        condition: service_healthy
+    command: sh -c "pnpm exec prisma migrate deploy && pnpm exec prisma db seed"
+
   app:
     build: .
     ports:
@@ -26,9 +39,8 @@ services:
       NEXT_PUBLIC_SUPABASE_URL: https://mxrjxhgidogoozrumqqg.supabase.co/rest/v1/
       NEXT_PUBLIC_SUPABASE_PUBLISHABLE_DEFAULT_KEY: sb_publishable_7Q33u13zzB4rgm4d-PnYWw_8GI89hmc
     depends_on:
-      db:
-        condition: service_healthy
-    command: sh -c "pnpm exec prisma migrate deploy && pnpm exec prisma db seed && pnpm start"
+      migrate:
+        condition: service_completed_successfully
 
 volumes:
   postgres_data:

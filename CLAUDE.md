@@ -11,7 +11,7 @@ A full-stack Next.js 16 (App Router) store. **One app is both FE and BE**: React
 - PostgreSQL 16 (local Docker or Supabase Postgres)
 - Supabase Auth: `@supabase/ssr` and `@supabase/supabase-js`
 - pnpm 11 (pinned in `packageManager`). Use pnpm, not npm or yarn
-- Docker: `Dockerfile` (node:24-alpine) and `docker-compose.yml` (`db` + `app`)
+- Docker: multi-stage `Dockerfile` (node:24-alpine: deps → builder → runner) and `docker-compose.yml` (`db` + `migrate` + `app`)
 
 ## Commands
 
@@ -35,7 +35,7 @@ pnpm lint                          # ESLint; there is no test suite
 # admin role (needs SUPABASE_SECRET_KEY)
 pnpm admin:grant <email> [role|none]
 
-# full stack in Docker (app runs migrate deploy → db seed → start)
+# full stack in Docker (`migrate` service runs migrate deploy → db seed, then `app` runs node server.js)
 docker compose up -d --build
 docker compose logs -f app
 docker compose down [-v]           # -v deletes the DB volume
@@ -89,4 +89,4 @@ docs/                     Docker learning notes (Vietnamese)
 - `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_DEFAULT_KEY`: required
 - `SUPABASE_URL`, `SUPABASE_SECRET_KEY`: server only, for /admin/users and `admin:grant`
 
-Docker notes: `docker-compose.yml` does not pass `SUPABASE_SECRET_KEY` to the app, so admin user management fails in Docker. The app container also re-seeds the DB on every start.
+Docker notes: `docker-compose.yml` does not pass `SUPABASE_SECRET_KEY` to the app, so admin user management fails in Docker. The `migrate` service (Dockerfile `builder` stage) re-seeds the DB on every `up`. The final `runner` image is standalone output only: no pnpm/npm/Prisma CLI, runs as user `node`.
